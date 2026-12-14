@@ -20,3 +20,5 @@ jobs:
       uses: gradle/actions/setup-gradle@v5
     - name: Verify build is not broken
       run: ./gradlew build
+    - name: Run isolated plugin regression tests
+      run: python3 tests/regression.py

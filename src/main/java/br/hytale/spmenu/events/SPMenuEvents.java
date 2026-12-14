@@ -32,7 +32,7 @@ public class SPMenuEvents {
             playerRef.sendMessage(Message.raw("[SPMenu] Menu single-player ativo. Digite /spmenu para ver os comandos."));
         }
 
-        if (SPMenuPlugin.getConfig().get().isGrantAdminOnJoin() && SPMenuCommand.isOwnerAllowed(playerRef)) {
+        if (SPMenuPlugin.getConfig().get().isGrantAdminOnJoin() && SPMenuCommand.isSingleplayerOwner(playerRef)) {
             boolean alreadyAdmin = PermissionsModule.get()
                     .getGroupsForUser(playerRef.getUuid())
                     .contains(SPMenuCommand.ADMIN_GROUP);
@@ -40,7 +40,7 @@ public class SPMenuEvents {
                 PermissionsModule.get().addUserToGroup(playerRef.getUuid(), SPMenuCommand.ADMIN_GROUP);
                 playerRef.sendMessage(Message.raw("[SPMenu] Admin local ativado neste mundo (" + SPMenuCommand.ADMIN_GROUP + ")."));
                 playerRef.sendMessage(Message.raw("[SPMenu] Voce ja pode usar /gamemode creative e os demais comandos nativos."));
-                playerRef.sendMessage(Message.raw("[SPMenu] Para revogar o Admin: /spmenu desop"));
+                playerRef.sendMessage(Message.raw("[SPMenu] Para revogar o Admin: /spmenu desop (desative GrantAdminOnJoin para nao receber novamente)"));
             }
         }
     }
