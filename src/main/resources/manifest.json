@@ -1,0 +1,25 @@
+{
+    "Group": "SPMenu",
+    "Name": "spmenu",
+    "Version": "1.0.0",
+    "Description": "Menu single-player: comandos e modo criativo em mundo Adventure/survival local, sem afetar outros jogadores.",
+    "Authors": [
+        {
+            "Name": "MANUV"
+        }
+    ],
+    "Website": "https://hytalemodding.dev",
+    "DisabledByDefault": false,
+    "IncludesAssetPack": false,
+    "Dependencies": {
+        "Hytale:AssetModule": "*"
+    },
+    "OptionalDependencies": {
+        
+    },
+    "ServerVersion": ">=0.8.1 <0.9.0",
+    "Main": "br.hytale.spmenu.SPMenuPlugin",
+    "UpdateChecker": {
+        "CurseForge": ""
+    }
+}

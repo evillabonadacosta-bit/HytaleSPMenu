@@ -1,0 +1,47 @@
+package br.hytale.spmenu.events;
+
+import br.hytale.spmenu.SPMenuPlugin;
+import br.hytale.spmenu.commands.SPMenuCommand;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent;
+import com.hypixel.hytale.server.core.permissions.PermissionsModule;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+
+/**
+ * Avisos ao entrar no mundo e Admin local automatico (somente dono do
+ * single-player, somente se GrantAdminOnJoin estiver ligado na config).
+ */
+public class SPMenuEvents {
+
+    public static void onPlayerReady(PlayerReadyEvent event) {
+        Ref<EntityStore> ref = event.getPlayerRef();
+        if (ref == null || !ref.isValid()) {
+            return;
+        }
+
+        Store<EntityStore> store = ref.getStore();
+        PlayerRef playerRef = store.getComponent(ref, PlayerRef.getComponentType());
+        if (playerRef == null) {
+            return;
+        }
+
+        if (SPMenuPlugin.getConfig().get().isEnabledWelcomeMessage()) {
+            playerRef.sendMessage(Message.raw("[SPMenu] Menu single-player ativo. Digite /spmenu para ver os comandos."));
+        }
+
+        if (SPMenuPlugin.getConfig().get().isGrantAdminOnJoin() && SPMenuCommand.isOwnerAllowed(playerRef)) {
+            boolean alreadyAdmin = PermissionsModule.get()
+                    .getGroupsForUser(playerRef.getUuid())
+                    .contains(SPMenuCommand.ADMIN_GROUP);
+            if (!alreadyAdmin) {
+                PermissionsModule.get().addUserToGroup(playerRef.getUuid(), SPMenuCommand.ADMIN_GROUP);
+                playerRef.sendMessage(Message.raw("[SPMenu] Admin local ativado neste mundo (" + SPMenuCommand.ADMIN_GROUP + ")."));
+                playerRef.sendMessage(Message.raw("[SPMenu] Voce ja pode usar /gamemode creative e os demais comandos nativos."));
+                playerRef.sendMessage(Message.raw("[SPMenu] Para revogar o Admin: /spmenu desop"));
+            }
+        }
+    }
+}
