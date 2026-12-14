@@ -52,7 +52,7 @@ public class SPMenuCommand extends AbstractPlayerCommand {
     }
 
     /**
-     * true se o jogador pode usar as acoes do menu.
+     * true se o jogador pode usar as acoes comuns do menu.
      * Com SinglePlayerOnly ligado, apenas o dono do mundo single-player pode.
      */
     public static boolean isOwnerAllowed(PlayerRef playerRef) {
@@ -62,7 +62,12 @@ public class SPMenuCommand extends AbstractPlayerCommand {
         if (!SPMenuPlugin.getConfig().get().isSinglePlayerOnly()) {
             return true;
         }
-        return SingleplayerModule.isOwner(playerRef.getUuid());
+        return isSingleplayerOwner(playerRef);
+    }
+
+    /** Acoes administrativas sempre exigem o dono do single-player. */
+    public static boolean isSingleplayerOwner(PlayerRef playerRef) {
+        return playerRef != null && SingleplayerModule.isOwner(playerRef.getUuid());
     }
 
     @Override
@@ -113,20 +118,26 @@ public class SPMenuCommand extends AbstractPlayerCommand {
                 }
                 case "heal", "curar", "vida" -> {
                     if (!checkAllowed(ctx, playerRef)) return;
-                    heal(store, ref);
-                    ctx.sendMessage(Message.raw("[SPMenu] Vida restaurada."));
+                    if (heal(store, ref)) {
+                        ctx.sendMessage(Message.raw("[SPMenu] Vida cheia."));
+                    } else {
+                        ctx.sendMessage(Message.raw("[SPMenu] Nao foi possivel restaurar a vida."));
+                    }
                 }
                 case "op", "admin" -> {
-                    if (!checkAllowed(ctx, playerRef)) return;
+                    if (!checkAdminAllowed(ctx, playerRef)) return;
                     PermissionsModule.get().addUserToGroup(playerRef.getUuid(), ADMIN_GROUP);
                     ctx.sendMessage(Message.raw("[SPMenu] Admin local ativado (" + ADMIN_GROUP + ")."));
                     ctx.sendMessage(Message.raw("[SPMenu] Agora voce pode usar os comandos nativos: /gamemode creative, /gamemode adventure, /tp, /give ..."));
                     ctx.sendMessage(Message.raw("[SPMenu] Para revogar depois: /spmenu desop"));
                 }
                 case "desop", "unop", "removeop" -> {
-                    if (!checkAllowed(ctx, playerRef)) return;
+                    if (!checkAdminAllowed(ctx, playerRef)) return;
                     PermissionsModule.get().removeUserFromGroup(playerRef.getUuid(), ADMIN_GROUP);
-                    ctx.sendMessage(Message.raw("[SPMenu] Admin local removido. O menu (/spmenu) continua funcionando, mas comandos nativos (/gamemode, /tp...) pedem Admin de novo: /spmenu op")); 
+                    ctx.sendMessage(Message.raw("[SPMenu] Admin local removido. O menu (/spmenu) continua funcionando, mas comandos nativos (/gamemode, /tp...) pedem Admin de novo: /spmenu op"));
+                    if (SPMenuPlugin.getConfig().get().isGrantAdminOnJoin()) {
+                        ctx.sendMessage(Message.raw("[SPMenu] Admin automatico continua ativo: desative GrantAdminOnJoin na config antes de entrar novamente para evitar nova concessao."));
+                    } 
                 }
                 default -> {
                     ctx.sendMessage(Message.raw("[SPMenu] Acao desconhecida: " + action));
@@ -145,26 +156,37 @@ public class SPMenuCommand extends AbstractPlayerCommand {
         return false;
     }
 
-    private static void heal(Store<EntityStore> store, Ref<EntityStore> ref) {
+    private static boolean checkAdminAllowed(CommandContext ctx, PlayerRef playerRef) {
+        if (isSingleplayerOwner(playerRef)) {
+            return true;
+        }
+        ctx.sendMessage(Message.raw("[SPMenu] Bloqueado: comandos Admin sao exclusivos do dono do single-player."));
+        return false;
+    }
+
+    private static boolean heal(Store<EntityStore> store, Ref<EntityStore> ref) {
         EntityStatMap stats = store.getComponent(ref, EntityStatMap.getComponentType());
         if (stats == null) {
-            return;
+            return false;
         }
         int healthIdx = DefaultEntityStatTypes.getHealth();
         EntityStatValue health = stats.get(healthIdx);
-        if (health != null) {
-            float missing = health.getMax() - health.get();
-            if (missing > 0) {
-                stats.addStatValue(healthIdx, missing);
-            }
+        if (health == null) {
+            return false;
         }
+        float missing = health.getMax() - health.get();
+        if (missing > 0) {
+            stats.addStatValue(healthIdx, missing);
+        }
+        EntityStatValue updatedHealth = stats.get(healthIdx);
+        return updatedHealth != null && updatedHealth.get() >= updatedHealth.getMax();
     }
 
     private static void sendStatus(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef playerRef) {
         Player player = store.getComponent(ref, Player.getComponentType());
         String mode = player == null ? "?" : player.getGameMode().name();
         boolean admin = PermissionsModule.get().getGroupsForUser(playerRef.getUuid()).contains(ADMIN_GROUP);
-        boolean owner = SingleplayerModule.isOwner(playerRef.getUuid());
+        boolean owner = isSingleplayerOwner(playerRef);
         ctx.sendMessage(Message.raw("[SPMenu] Status: modo=" + mode
                 + " | dono do single-player=" + owner
                 + " | admin local=" + admin

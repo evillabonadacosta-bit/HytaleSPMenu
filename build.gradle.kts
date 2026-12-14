@@ -2,7 +2,7 @@ plugins {
 // Uncomment if you are using IntelliJ.
 //  idea
     java
-    id("com.azuredoom.hytale-tools") version "1.+"
+    id("com.azuredoom.hytale-tools") version "1.0.52"
 }
 
 
