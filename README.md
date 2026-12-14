@@ -39,11 +39,11 @@ funciona direto.
 
 ## Instalação
 
-Copie `HytaleSPMenu-1.0.0.jar` (da pasta `build\libs` após compilar, ou da
+Copie `HytaleSPMenu-1.0.1.jar` (da pasta `build\libs` após compilar, ou da
 página de releases) para a pasta de mods do Hytale:
 
 ```
-%APPDATA%\Hytale\UserData\Mods\HytaleSPMenu-1.0.0.jar
+%APPDATA%\Hytale\UserData\Mods\HytaleSPMenu-1.0.1.jar
 ```
 
 Depois ative **no seu mundo**:
@@ -57,7 +57,7 @@ Depois ative **no seu mundo**:
 
 - Tirar o Admin sem desinstalar: `/spmenu desop` no jogo. Para evitar nova concessão ao entrar, desative `GrantAdminOnJoin` na configuração com o jogo fechado e reinicie. O Admin é gravado no `permissions.json` do mundo; remover o mod sozinho **não** revoga o grupo. Antes de desinstalar, use `/spmenu desop` se quiser revogar o Admin e não entre novamente com a concessão automática ativa. Em multiplayer, revise permissões preexistentes pelo gerenciamento nativo do servidor.
 - Desinstalar: feche o jogo, apague o arquivo
-  `HytaleSPMenu-1.0.0.jar` da pasta `UserData\Mods` e desative o mod nas
+  `HytaleSPMenu-1.0.1.jar` da pasta `UserData\Mods` e desative o mod nas
   configurações do mundo. Seu mundo continua intacto.
 
 ## Configuração (`spmenu_config.json`)
@@ -91,7 +91,7 @@ cd HytaleSPMenu
 $env:JAVA_HOME = 'C:\caminho\para\jdk-25'
 $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 .\gradlew.bat build
-# Resultado: build\libs\HytaleSPMenu-1.0.0.jar
+# Resultado: build\libs\HytaleSPMenu-1.0.1.jar
 ```
 
 Estrutura:

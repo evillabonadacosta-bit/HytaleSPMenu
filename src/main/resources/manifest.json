@@ -1,7 +1,7 @@
 {
     "Group": "SPMenu",
     "Name": "spmenu",
-    "Version": "1.0.0",
+    "Version": "1.0.1",
     "Description": "Menu single-player: comandos e modo criativo em mundo Adventure/survival local, sem afetar outros jogadores.",
     "Authors": [
         {
