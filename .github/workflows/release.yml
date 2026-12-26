@@ -1,0 +1,89 @@
+name: Release
+on:
+  push:
+    tags:
+      - "v*"
+permissions:
+  contents: read
+jobs:
+  release:
+    if: github.repository == 'evillabonadacosta-bit/HytaleSPMenu'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          java-version: "25"
+          distribution: "temurin"
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Compile release and run regression checks
+        run: |
+          ./gradlew clean build
+          python3 tests/regression.py
+      - name: Verify release JAR version and entry point
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          props = {}
+          for line in Path("gradle.properties").read_text(encoding="utf-8").splitlines():
+              stripped = line.strip()
+              if not stripped or stripped.startswith("#") or "=" not in stripped:
+                  continue
+              key, value = stripped.split("=", 1)
+              props[key.strip()] = value.strip()
+
+          version = props["version"]
+          main_class = props["main_class"]
+          tag = os.environ["GITHUB_REF_NAME"]
+          expected_tag = f"v{version}"
+          assert tag == expected_tag, f"tag {tag} does not match version {version}"
+
+          jar_path = Path(f"build/libs/HytaleSPMenu-{version}.jar")
+          assert jar_path.is_file(), f"missing {jar_path}"
+          class_path = main_class.replace(".", "/") + ".class"
+
+          with ZipFile(jar_path) as jar:
+              manifest = json.loads(jar.read("manifest.json"))
+              names = jar.namelist()
+              assert manifest["Version"] == version, manifest
+              assert manifest["Main"] == main_class, manifest
+              assert class_path in names, class_path
+              assert not any(name.startswith("com/hypixel/hytale/") for name in names)
+          print(f"Verified release JAR v{version}")
+          PY
+      - name: Publish release with verified JAR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="$(python3 - <<'PY'
+          from pathlib import Path
+          for line in Path("gradle.properties").read_text(encoding="utf-8").splitlines():
+              stripped = line.strip()
+              if stripped.startswith("version"):
+                  print(stripped.split("=", 1)[1].strip())
+                  break
+          PY
+          )"
+          TAG="v${VERSION}"
+          JAR="build/libs/HytaleSPMenu-${VERSION}.jar"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists; refusing to overwrite."
+            exit 0
+          fi
+          cat > release-notes.md <<EOF
+          ## HytaleSPMenu ${VERSION}
+
+          Download \`HytaleSPMenu-${VERSION}.jar\`, replace the previous JAR in the mods folder with the game closed, and enable the mod in the world.
+
+          The GitHub Actions release job compiled the mod, ran the isolated regression suite, and verified the JAR version and main class before publishing. In-game testing is still recommended.
+          EOF
+          gh release create "$TAG" "$JAR" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "HytaleSPMenu ${TAG}" --notes-file release-notes.md --latest
