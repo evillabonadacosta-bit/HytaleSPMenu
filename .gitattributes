@@ -1,0 +1,7 @@
+# Keep Windows batch files on CRLF so cmd.exe goto labels work reliably,
+# including in GitHub source archives. Keep Unix scripts on LF.
+* text=auto
+*.bat -text
+*.cmd -text
+gradlew text eol=lf
+*.sh text eol=lf

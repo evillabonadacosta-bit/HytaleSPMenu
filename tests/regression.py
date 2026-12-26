@@ -59,9 +59,12 @@ STUBS = {
         import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
         public class Player {
             private GameMode mode=GameMode.Adventure;
+            public static boolean applyModeChanges=true;
             public static Class<Player> getComponentType() { return Player.class; }
             public GameMode getGameMode() { return mode; }
-            public static void setGameMode(Ref<EntityStore> ref,GameMode mode,Store<EntityStore> store) {store.getComponent(ref,Player.class).mode=mode;}
+            public static void setGameMode(Ref<EntityStore> ref,GameMode mode,Store<EntityStore> store) {
+                if(applyModeChanges) store.getComponent(ref,Player.class).mode=mode;
+            }
         }""",
     H+"server.core.modules.entitystats.EntityStatValue": """public class EntityStatValue {
         public float value; private final float max;
@@ -84,11 +87,12 @@ STUBS = {
         private static final PermissionsModule INSTANCE=new PermissionsModule();
         private final java.util.Map<java.util.UUID,java.util.Set<String>> groups=new java.util.HashMap<>();
         public int grants=0;
+        public boolean applyChanges=true;
         public static PermissionsModule get(){return INSTANCE;}
         public java.util.Set<String> getGroupsForUser(java.util.UUID id){return groups.computeIfAbsent(id,k->new java.util.HashSet<>());}
-        public void addUserToGroup(java.util.UUID id,String group){grants++;getGroupsForUser(id).add(group);}
-        public void removeUserFromGroup(java.util.UUID id,String group){getGroupsForUser(id).remove(group);}
-        public void reset(){groups.clear();grants=0;}
+        public void addUserToGroup(java.util.UUID id,String group){grants++;if(applyChanges)getGroupsForUser(id).add(group);}
+        public void removeUserFromGroup(java.util.UUID id,String group){if(applyChanges)getGroupsForUser(id).remove(group);}
+        public void reset(){groups.clear();grants=0;applyChanges=true;}
     }""",
     H+"server.core.universe.PlayerRef": """public class PlayerRef {
         private final java.util.UUID id=java.util.UUID.randomUUID();
@@ -157,6 +161,7 @@ public class Regression {
     static final String ADMIN=SPMenuCommand.ADMIN_GROUP;
     static final PermissionsModule P=PermissionsModule.get();
     static final PlayerRef OWNER=new PlayerRef(), GUEST=new PlayerRef();
+    static final SPMenuCommand MENU=new SPMenuCommand();
     static final SPMenuCommand.ActionCommand ACTION=new SPMenuCommand.ActionCommand();
     static int passed=0;
     static class Fixture {
@@ -169,6 +174,10 @@ public class Regression {
             CommandContext c=new CommandContext(action);
             ACTION.invoke(c,store,ref,who,new World());return c;
         }
+        CommandContext menu(){
+            CommandContext c=new CommandContext(null);
+            MENU.invoke(c,store,ref,who,new World());return c;
+        }
         void ready(){SPMenuEvents.onPlayerReady(new PlayerReadyEvent(ref));}
     }
     static void check(boolean result,String name){
@@ -176,6 +185,9 @@ public class Regression {
         passed++;System.out.println("PASS "+name);
     }
     static boolean msg(CommandContext c,String text){return c.messages.stream().anyMatch(s->s.contains(text));}
+    static boolean playerMsg(PlayerRef who,int from,String text){
+        return who.messages.subList(from,who.messages.size()).stream().anyMatch(s->s.contains(text));
+    }
     static boolean admin(PlayerRef who){return P.getGroupsForUser(who.getUuid()).contains(ADMIN);}
     static void config(String field,boolean value)throws Exception{
         var f=SPMenuConfig.class.getDeclaredField(field);f.setAccessible(true);f.setBoolean(SPMenuPlugin.getConfig().get(),value);
@@ -187,28 +199,65 @@ public class Regression {
         Fixture owner=new Fixture(OWNER),guest=new Fixture(GUEST);
         check(cfg.isSinglePlayerOnly()&&cfg.isGrantAdminOnJoin()&&cfg.isEnabledWelcomeMessage(),"safe owner-only defaults");
         check(!SPMenuCommand.isOwnerAllowed(null)&&!SPMenuCommand.isSingleplayerOwner(null),"null player denied");
-        check(new SPMenuCommand().aliases.contains("modmenu"),"command alias retained");
-        check(msg(owner.run("help"),"/spmenu creative"),"help");
+        check(MENU.aliases.contains("modmenu"),"command alias retained");
+        check(msg(owner.run("help"),"/spmenu creative")&&msg(owner.run("help"),"/modmenu"),"help lists commands and alias");
+        check(msg(owner.menu(),"/modmenu"),"bare command shows help with alias");
         check(msg(owner.run(null),"/spmenu creative"),"missing action shows help");
-        check(msg(owner.run("invalid"),"Acao desconhecida"),"unknown command");
+        check(msg(owner.run("invalid"),"Ação desconhecida"),"unknown command");
+        check(msg(guest.run("help"),"Bloqueado")&&!msg(guest.run("help"),"/spmenu creative"),"guest help denied by default");
+        check(msg(guest.menu(),"Bloqueado")&&!msg(guest.menu(),"/spmenu creative"),"guest bare menu denied by default");
+        check(msg(guest.run("status"),"Bloqueado")&&!msg(guest.run("status"),"Status:"),"guest status denied by default");
         owner.run("  CRIATIVO  ");
         check(owner.player.getGameMode()==GameMode.Creative,"owner creative and normalization");
+        check(msg(owner.run("creative"),"Modo CRIATIVO ativado"),"creative success after confirmation");
         owner.run("survival");
         check(owner.player.getGameMode()==GameMode.Adventure,"owner adventure alias");
+        check(msg(owner.run("adventure"),"Modo AVENTURA"),"adventure success after confirmation");
+        Player.applyModeChanges=false;
+        check(msg(owner.run("creative"),"Não foi possível ativar o modo criativo")&&owner.player.getGameMode()==GameMode.Adventure,"rejected creative change reports failure");
+        Player.applyModeChanges=true;
+        owner.run("creative");
+        Player.applyModeChanges=false;
+        check(msg(owner.run("adventure"),"Não foi possível ativar o modo aventura")&&owner.player.getGameMode()==GameMode.Creative,"rejected adventure change reports failure");
+        Player.applyModeChanges=true;
+        owner.run("adventure");
+        check(owner.player.getGameMode()==GameMode.Adventure,"adventure restored after confirmation tests");
         check(msg(guest.run("creative"),"Bloqueado")&&guest.player.getGameMode()==GameMode.Adventure,"guest creative denied by default");
         check(msg(guest.run("op"),"Bloqueado")&&!admin(GUEST),"guest op denied by default");
         check(msg(guest.run("heal"),"Bloqueado"),"guest heal denied by default");
         owner.run("op");
         check(admin(OWNER),"owner manual op");
+        check(msg(owner.run("op"),"Admin local ativado"),"op success after membership confirmation");
         check(msg(owner.run("status"),"admin local=true"),"status shows Admin");
         check(msg(owner.run("desop"),"GrantAdminOnJoin")&&!admin(OWNER),"owner desop warns about automatic grant");
+        check(msg(owner.run("desop"),"Admin local removido")&&!admin(OWNER),"desop success after membership confirmation");
+        P.applyChanges=false;
+        check(msg(owner.run("op"),"Não foi possível ativar o Admin local")&&!admin(OWNER),"rejected op reports failure");
+        P.applyChanges=true;
+        owner.run("op");
+        P.applyChanges=false;
+        check(msg(owner.run("desop"),"Não foi possível remover o Admin local")&&admin(OWNER),"rejected desop reports failure");
+        P.applyChanges=true;
+        owner.run("desop");
         owner.ready();
         check(admin(OWNER),"automatic Admin on rejoin when enabled");
         int grants=P.grants;owner.ready();
         check(P.grants==grants,"ready does not grant Admin twice");
         config("grantAdminOnJoin",false);owner.run("desop");owner.ready();
         check(!admin(OWNER),"no automatic Admin after opt-out");
+        config("enabledWelcomeMessage",true);config("singlePlayerOnly",true);config("grantAdminOnJoin",false);
+        int ownerWelcome=OWNER.messages.size();
+        owner.ready();
+        check(playerMsg(OWNER,ownerWelcome,"Menu single-player ativo"),"owner receives welcome when SinglePlayerOnly");
+        int guestWelcome=GUEST.messages.size();
+        guest.ready();
+        check(GUEST.messages.size()==guestWelcome,"guest does not receive welcome when SinglePlayerOnly");
         config("singlePlayerOnly",false);config("grantAdminOnJoin",true);
+        check(msg(guest.run("help"),"/modmenu"),"guest help allowed on opt-in");
+        check(msg(guest.run("status"),"Status:"),"guest status allowed on opt-in");
+        guestWelcome=GUEST.messages.size();
+        guest.ready();
+        check(playerMsg(GUEST,guestWelcome,"Menu single-player ativo"),"guest receives welcome when SinglePlayerOnly is off");
         guest.run("creative");
         check(guest.player.getGameMode()==GameMode.Creative,"guest common commands allowed on opt-in");
         guest.run("adventure");
@@ -228,13 +277,13 @@ public class Regression {
         check(msg(owner.run("heal"),"Vida cheia")&&health.get()==100&&stats.calls==1,"heal restores partial health");
         check(msg(owner.run("vida"),"Vida cheia")&&stats.calls==1,"heal at full health is no-op");
         owner.store.put(EntityStatMap.class,null);
-        check(msg(owner.run("heal"),"Nao foi possivel"),"missing stats reports failure");
+        check(msg(owner.run("heal"),"Não foi possível"),"missing stats reports failure");
         owner.store.put(EntityStatMap.class,new EntityStatMap(null));
-        check(msg(owner.run("heal"),"Nao foi possivel"),"missing health reports failure");
+        check(msg(owner.run("heal"),"Não foi possível"),"missing health reports failure");
         stats=new EntityStatMap(new EntityStatValue(20,100));stats.acceptChanges=false;
         owner.store.put(EntityStatMap.class,stats);
-        check(msg(owner.run("heal"),"Nao foi possivel")&&stats.health.get()==20,"rejected health update reports failure");
-        config("enabledWelcomeMessage",false);config("grantAdminOnJoin",false);
+        check(msg(owner.run("heal"),"Não foi possível")&&stats.health.get()==20,"rejected health update reports failure");
+        config("enabledWelcomeMessage",false);config("grantAdminOnJoin",false);config("singlePlayerOnly",true);
         int messages=OWNER.messages.size();owner.ready();
         check(OWNER.messages.size()==messages,"welcome opt-out");
         P.reset();

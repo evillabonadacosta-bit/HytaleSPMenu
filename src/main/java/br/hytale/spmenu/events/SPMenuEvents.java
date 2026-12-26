@@ -28,8 +28,8 @@ public class SPMenuEvents {
             return;
         }
 
-        if (SPMenuPlugin.getConfig().get().isEnabledWelcomeMessage()) {
-            playerRef.sendMessage(Message.raw("[SPMenu] Menu single-player ativo. Digite /spmenu para ver os comandos."));
+        if (shouldSendWelcome(playerRef)) {
+            playerRef.sendMessage(Message.raw("[SPMenu] Menu single-player ativo. Digite /spmenu ou /modmenu para ver os comandos."));
         }
 
         if (SPMenuPlugin.getConfig().get().isGrantAdminOnJoin() && SPMenuCommand.isSingleplayerOwner(playerRef)) {
@@ -39,9 +39,23 @@ public class SPMenuEvents {
             if (!alreadyAdmin) {
                 PermissionsModule.get().addUserToGroup(playerRef.getUuid(), SPMenuCommand.ADMIN_GROUP);
                 playerRef.sendMessage(Message.raw("[SPMenu] Admin local ativado neste mundo (" + SPMenuCommand.ADMIN_GROUP + ")."));
-                playerRef.sendMessage(Message.raw("[SPMenu] Voce ja pode usar /gamemode creative e os demais comandos nativos."));
-                playerRef.sendMessage(Message.raw("[SPMenu] Para revogar o Admin: /spmenu desop (desative GrantAdminOnJoin para nao receber novamente)"));
+                playerRef.sendMessage(Message.raw("[SPMenu] Você já pode usar /gamemode creative e os demais comandos nativos."));
+                playerRef.sendMessage(Message.raw("[SPMenu] Para revogar o Admin: /spmenu desop (desative GrantAdminOnJoin para não receber novamente)"));
             }
         }
+    }
+
+    /**
+     * A mensagem de boas-vindas respeita EnableWelcomeMessage. Com
+     * SinglePlayerOnly ligado, só o dono do single-player a recebe.
+     */
+    static boolean shouldSendWelcome(PlayerRef playerRef) {
+        if (!SPMenuPlugin.getConfig().get().isEnabledWelcomeMessage()) {
+            return false;
+        }
+        if (SPMenuPlugin.getConfig().get().isSinglePlayerOnly()) {
+            return SPMenuCommand.isSingleplayerOwner(playerRef);
+        }
+        return true;
     }
 }

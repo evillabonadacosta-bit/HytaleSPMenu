@@ -1,68 +1,59 @@
-# HytaleSPMenu — Menu single-player (comandos + criativo no survival)
+# HytaleSPMenu — single-player menu (commands + creative in survival)
 
-Mod (plugin Java) para o Hytale **0.8.1 (release)**, feito para usar **no seu
-próprio mundo local**. Ele não é cheat de servidor público e não afeta ninguém:
-só carrega nos mundos em que **você** o ativa, e por padrão só obedece ao
-**dono do mundo single-player**.
+HytaleSPMenu is a Java plugin for Hytale **0.8.1 (release)**. It is meant for **your own local world**. It is not a public-server cheat and it does not affect other people: the mod loads only in worlds where **you** enable it, and by default it only obeys the **owner of the single-player world**.
 
-> No Hytale, o modo "survival" que você cria no launcher chama-se **Adventure**
-> nas configs do jogo. É esse modo que este mod complementa.
+> In Hytale, the “survival” world you create in the launcher is called **Adventure** in the game configs. That is the mode this mod complements.
 
-## O que ele faz
+## Features
 
-No chat do jogo (tecla de chat), com o mod ativado no mundo:
+With the mod enabled in the world, type these commands in chat:
 
-| Comando | Efeito |
+| Command | Effect |
 |---|---|
-| `/spmenu` ou `/spmenu help` | Mostra o menu de comandos |
-| `/spmenu creative` (ou `criativo`) | Entra no modo **criativo** (voa, blocos ilimitados) |
-| `/spmenu adventure` (ou `survival`) | Volta para o modo **aventura/survival** |
-| `/spmenu heal` | Restaura a vida |
-| `/spmenu op` | Ativa o Admin local (`hytale:Admin`) e libera os comandos **nativos** do jogo: `/gamemode creative`, `/gamemode adventure`, `/tp`, `/give` etc. |
-| `/spmenu desop` | Remove o Admin local (os comandos do `/spmenu` continuam valendo) |
-| `/spmenu status` | Mostra modo atual, se você é o dono do single-player e se está Admin |
+| `/spmenu`, `/spmenu help`, or `/modmenu` | Shows the command menu |
+| `/spmenu creative` (or `criativo`) | Switches to **creative** mode (flight and unlimited blocks) |
+| `/spmenu adventure` (or `survival`) | Returns to **adventure/survival** mode |
+| `/spmenu heal` | Restores health |
+| `/spmenu op` | Grants local Admin (`hytale:Admin`) and unlocks the game’s **native** commands: `/gamemode creative`, `/gamemode adventure`, `/tp`, `/give`, and similar |
+| `/spmenu desop` | Removes local Admin (`/spmenu` commands still work) |
+| `/spmenu status` | Shows the current game mode, whether you are the single-player owner, and whether you have Admin |
 
-Ao entrar num mundo single-player com o mod ativo, você recebe a mensagem
-`[SPMenu] Menu single-player ativo. Digite /spmenu...` e, pela config padrão,
-o Admin local já vem ativado — ou seja, `/gamemode creative` nativo também
-funciona direto.
+`/modmenu` is a registered alias of `/spmenu`, so `/modmenu creative` and `/modmenu help` work the same way.
 
-## Segurança (single-player de verdade)
+When you join a single-player world with the mod enabled, you receive `[SPMenu] Menu single-player ativo. Digite /spmenu...`. With the default config, local Admin is granted on join, so native `/gamemode creative` also works immediately.
 
-- O jar precisa estar em `UserData\Mods` **e** ativado por mundo
-  (engrenagem do mundo → Mods). Sem ativar, nada acontece.
-- Com a config padrão `SinglePlayerOnly=true`, os comandos só executam para
-  quem a API do jogo identifica como **dono do servidor single-player**
-  (`SingleplayerModule.isOwner`). Em servidor multiplayer, o menu recusa.
-- Nenhum comando tem alvo: nada de kick/ban/teleporte/give em outros jogadores.
-- Com `SinglePlayerOnly=false`, criativo, aventura e cura ficam disponíveis aos jogadores. Os comandos `op`/`desop` e a concessão automática de Admin continuam exclusivos do dono do single-player. Permissões concedidas anteriormente não são removidas automaticamente; revise as permissões do servidor.
+Unauthorized players who run `/spmenu help` or `/spmenu status` while `SinglePlayerOnly` is enabled receive a blocked message instead of the menu or status output.
 
-## Instalação
+## Security (real single-player)
 
-Copie `HytaleSPMenu-1.0.1.jar` (da pasta `build\libs` após compilar, ou da
-página de releases) para a pasta de mods do Hytale:
+- The JAR must be in `UserData\Mods` **and** enabled per world (world gear icon → Mods). If the mod is not enabled, nothing happens.
+- With the default `SinglePlayerOnly=true`, commands run only for the player the game API identifies as the **single-player server owner** (`SingleplayerModule.isOwner`). On a multiplayer server, the menu refuses to run.
+- No command takes a target: there is no kick, ban, teleport, or give aimed at other players.
+- With `SinglePlayerOnly=false`, creative, adventure, and heal become available to other players. The `op`/`desop` commands and automatic Admin grants stay exclusive to the single-player owner. Permissions granted earlier are not removed automatically; review the server permissions yourself.
+
+## Installation
+
+Copy `HytaleSPMenu-1.0.1.jar` (from `build\libs` after compiling, or from the releases page) into the Hytale mods folder:
 
 ```
 %APPDATA%\Hytale\UserData\Mods\HytaleSPMenu-1.0.1.jar
 ```
 
-Depois ative **no seu mundo**:
+Then enable it **in your world**:
 
-1. Abra o Hytale e vá para a lista de mundos.
-2. No seu mundo survival, clique na **engrenagem (⚙) → Mods**.
-3. Ative o **SPMenu / spmenu** na lista e confirme.
-4. Entre no mundo e digite `/spmenu` no chat.
+1. Open Hytale and go to the world list.
+2. On your survival world, click the **gear (⚙) → Mods**.
+3. Enable **SPMenu / spmenu** in the list and confirm.
+4. Enter the world and type `/spmenu` or `/modmenu` in chat.
 
-## Como revogar / desinstalar
+## Revoking access and uninstalling
 
-- Tirar o Admin sem desinstalar: `/spmenu desop` no jogo. Para evitar nova concessão ao entrar, desative `GrantAdminOnJoin` na configuração com o jogo fechado e reinicie. O Admin é gravado no `permissions.json` do mundo; remover o mod sozinho **não** revoga o grupo. Antes de desinstalar, use `/spmenu desop` se quiser revogar o Admin e não entre novamente com a concessão automática ativa. Em multiplayer, revise permissões preexistentes pelo gerenciamento nativo do servidor.
-- Desinstalar: feche o jogo, apague o arquivo
-  `HytaleSPMenu-1.0.1.jar` da pasta `UserData\Mods` e desative o mod nas
-  configurações do mundo. Seu mundo continua intacto.
+- To remove Admin without uninstalling, run `/spmenu desop` in game. To prevent Admin from being granted again on the next join, close the game, set `GrantAdminOnJoin` to `false` in the config, and restart. Admin is stored in the world’s `permissions.json`; removing the mod alone **does not** revoke the group. Before uninstalling, run `/spmenu desop` if you want to revoke Admin, and do not join again while automatic grant is still enabled. On multiplayer, review leftover permissions with the server’s native permission tools.
+- To uninstall, close the game, delete `HytaleSPMenu-1.0.1.jar` from `UserData\Mods`, and disable the mod in the world settings. Your world stays intact.
 
-## Configuração (`spmenu_config.json`)
+## Configuration (`spmenu_config`)
 
-Gerada automaticamente na primeira carga do mod:
+The file `spmenu_config.json` is created automatically the first time the mod loads:
 
 ```json
 {
@@ -72,63 +63,64 @@ Gerada automaticamente na primeira carga do mod:
 }
 ```
 
-- `EnableWelcomeMessage`: mensagem `[SPMenu]...` ao entrar no mundo.
-- `SinglePlayerOnly`: trava de segurança para ações comuns; Admin permanece exclusivo do dono do single-player.
-- `GrantAdminOnJoin`: dar Admin local automaticamente ao dono ao entrar
-  (equivalente a digitar `/spmenu op`); com `true`, uma revogação via
-  `/spmenu desop` não impede nova concessão ao entrar.
+- `EnableWelcomeMessage`: shows the `[SPMenu]...` message when you join the world.
+- `SinglePlayerOnly`: safety lock for ordinary actions. When this is enabled, the welcome message is sent only to the single-player owner. Admin remains exclusive to that owner even if this option is off.
+- `GrantAdminOnJoin`: grants local Admin to the owner on join (the same as typing `/spmenu op`). When this is `true`, `/spmenu desop` does not prevent Admin from being granted again on the next join.
 
-## Reconstruir o mod (código-fonte)
+## Building from source
 
-Projeto Gradle + template oficial HytaleModding, Java 25.
+This is a Gradle project based on the official HytaleModding template, using Java 25.
 
-Pré-requisito: **JDK 25** instalado (ex.: Temurin/Adoptium) e `JAVA_HOME`
-apontando para ele.
+Prerequisite: **JDK 25** installed (for example Temurin/Adoptium), with `JAVA_HOME` pointing at it.
 
 ```powershell
-git clone <url-deste-repositorio> HytaleSPMenu
+git clone https://github.com/evillabonadacosta-bit/HytaleSPMenu.git HytaleSPMenu
 cd HytaleSPMenu
-$env:JAVA_HOME = 'C:\caminho\para\jdk-25'
+$env:JAVA_HOME = 'C:\path\to\jdk-25'
 $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 .\gradlew.bat build
-# Resultado: build\libs\HytaleSPMenu-1.0.1.jar
+# Result: build\libs\HytaleSPMenu-1.0.1.jar
 ```
 
-Estrutura:
+On Linux or macOS:
+
+```bash
+git clone https://github.com/evillabonadacosta-bit/HytaleSPMenu.git HytaleSPMenu
+cd HytaleSPMenu
+./gradlew build
+# Result: build/libs/HytaleSPMenu-1.0.1.jar
+```
+
+Project layout:
 
 ```
 src/main/java/br/hytale/spmenu/
-  SPMenuPlugin.java            ponto de entrada (registra comando + evento)
-  commands/SPMenuCommand.java  /spmenu (criativo, adventure, heal, op, desop, status)
-  events/SPMenuEvents.java     aviso ao entrar + Admin local do dono
-  config/SPMenuConfig.java     config (SinglePlayerOnly, GrantAdminOnJoin...)
+  SPMenuPlugin.java            entry point (registers the command and event)
+  commands/SPMenuCommand.java  /spmenu and /modmenu (creative, adventure, heal, op, desop, status)
+  events/SPMenuEvents.java     join message + local Admin for the owner
+  config/SPMenuConfig.java     config (SinglePlayerOnly, GrantAdminOnJoin, ...)
 src/main/resources/manifest.json
 ```
 
-## Compatibilidade
+## Compatibility
 
-- Feito e testado carregando no `HytaleServer` **0.8.1** (build de teste com
-  `runServer`: log `Enabled plugin SPMenu:spmenu`, sem erros do mod).
-- O `manifest.json` declara `ServerVersion >=0.8.1 <0.9.0` de propósito:
-  se o Hytale atualizar a API, o jogo **não** carrega um jar incompatível
-  as cegas — basta recompilar com a nova versão e ajustar a faixa.
+- Built and tested by loading on `HytaleServer` **0.8.1** (test run with `runServer`: log line `Enabled plugin SPMenu:spmenu`, with no errors from the mod).
+- `manifest.json` declares `ServerVersion >=0.8.1 <0.9.0` on purpose: if Hytale updates the API, the game **will not** load an incompatible JAR blindly. Rebuild against the new version and adjust the range.
 
-## Limitações conhecidas
+## Known limitations
 
-- O menu é por **comandos de chat** (`/spmenu ...`), não uma janela gráfica —
-  a API pública atual do Hytale para UI customizada de cliente é bem mais
-  limitada; comandos são o caminho suportado e estável para plugins.
-- Testado em mundo single-player local (Hytale 0.8.1): `/spmenu creative`,
-  `/spmenu adventure`, `/spmenu op` e `/spmenu desop` funcionando, além da
-  carga do mod no servidor (`Enabled plugin SPMenu:spmenu` no log).
+- The menu is **chat commands** (`/spmenu ...` or `/modmenu ...`), not a graphical window. The current public Hytale API for custom client UI is much more limited; commands are the supported, stable path for plugins.
+- Tested in a local single-player world (Hytale 0.8.1): `/spmenu creative`, `/spmenu adventure`, `/spmenu op`, and `/spmenu desop` work, and the mod loads on the server (`Enabled plugin SPMenu:spmenu` in the log).
 
-## Checklist de regressão (testes manuais)
+## Manual in-game test checklist
 
-- [ ] Executar `./gradlew build` no Linux e `gradlew.bat build` no Windows.
-- [ ] Dono do single-player: testar ajuda, status, criativo, aventura e aliases.
-- [ ] Testar cura com vida parcial e cheia; sem componente de vida, não informar sucesso.
-- [ ] Dono: testar `op` e `desop`, inclusive sem permissão Admin inicial.
-- [ ] Com `GrantAdminOnJoin=true`, confirmar que Admin volta ao entrar; com `false`, confirmar que não volta após `desop`.
-- [ ] Com `SinglePlayerOnly=true`, convidado não pode usar ações de alteração do jogo.
-- [ ] Com `SinglePlayerOnly=false`, convidado pode usar ações comuns, mas nunca recebe Admin pelo menu ou ao entrar.
-- [ ] Antes de desinstalar, revogar Admin e verificar as permissões do mundo.
+- [ ] Run `./gradlew build` on Linux and `gradlew.bat build` on Windows.
+- [ ] As the single-player owner, test help, status, creative, adventure, and the `/modmenu` alias.
+- [ ] Confirm that creative/adventure report failure if the game mode does not actually change, and that `op`/`desop` report failure if Admin membership does not change.
+- [ ] Test heal with partial and full health; without a health component, the mod must not report success.
+- [ ] As the owner, test `op` and `desop`, including when Admin is not already granted.
+- [ ] With `GrantAdminOnJoin=true`, confirm Admin returns on join; with `false`, confirm it stays off after `desop`.
+- [ ] With `SinglePlayerOnly=true`, a guest cannot use game-changing actions, and `/spmenu help` or `/spmenu status` should show a blocked message instead of the menu.
+- [ ] With `SinglePlayerOnly=true` and `EnableWelcomeMessage=true`, only the owner receives the welcome message.
+- [ ] With `SinglePlayerOnly=false`, a guest can use ordinary actions, but never receives Admin from the menu or on join.
+- [ ] Before uninstalling, revoke Admin and check the world’s permissions.
